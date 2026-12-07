@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>密碼鍵盤</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #f1f5f9;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      color: #172033;
+    }
+
+    .panel {
+      width: min(100%, 360px);
+      padding: 28px;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 16px 48px rgb(15 23 42 / 12%);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+    }
+
+    .hint {
+      margin: 0 0 20px;
+      color: #64748b;
+      font-size: 0.95rem;
+    }
+
+    #password {
+      width: 100%;
+      height: 54px;
+      margin-bottom: 10px;
+      padding: 0 14px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 1.4rem;
+      letter-spacing: 0.2em;
+      text-align: center;
+    }
+
+    #password:focus {
+      outline: none;
+      border-color: #4f46e5;
+    }
+
+    button {
+      min-height: 54px;
+      border: 0;
+      border-radius: 12px;
+      background: #eef2ff;
+      color: #312e81;
+      font: inherit;
+      font-size: 1.2rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background 120ms, transform 120ms;
+    }
+
+    button:hover {
+      background: #dfe4ff;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:focus-visible {
+      outline: 3px solid #818cf8;
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
+    .toggle-password {
+      width: 100%;
+      min-height: 42px;
+      margin-bottom: 14px;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .keypad button.action {
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.95rem;
+    }
+
+    .keypad button.action:hover {
+      background: #cbd5e1;
+    }
+
+    .keypad button.submit {
+      grid-column: 1 / -1;
+      background: #4f46e5;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+
+    .keypad button.submit:hover {
+      background: #4338ca;
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1>請輸入密碼</h1>
+    <p class="hint">可使用實體鍵盤，或點選下方數字鍵盤</p>
+
+    <form id="loginForm">
+      <input
+        id="password"
+        type="password"
+        inputmode="numeric"
+        autocomplete="off"
+        aria-label="輸入密碼"
+        autofocus
+      />
+
+      <button
+        type="button"
+        class="toggle-password"
+        id="togglePassword"
+        aria-pressed="false"
+      >
+        顯示密碼
+      </button>
+
+      <div class="keypad" id="keypad" aria-label="螢幕數字鍵盤"></div>
+    </form>
+  </main>
+
+  <script>
+    const passwordInput = document.getElementById("password");
+    const loginForm = document.getElementById("loginForm");
+    const keypad = document.getElementById("keypad");
+    const togglePassword = document.getElementById("togglePassword");
+
+    function shuffledDigits() {
+      const digits = Array.from({ length: 10 }, (_, index) => String(index));
+
+      for (let i = digits.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [digits[i], digits[j]] = [digits[j], digits[i]];
+      }
+
+      return digits;
+    }
+
+    function addKey(label, onClick, className = "") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+
+      if (className) {
+        button.className = className;
+      }
+
+      button.addEventListener("click", onClick);
+      keypad.appendChild(button);
+    }
+
+    function renderKeypad() {
+      keypad.replaceChildren();
+
+      shuffledDigits().forEach((digit) => {
+        addKey(digit, () => {
+          passwordInput.value += digit;
+          renderKeypad();
+          passwordInput.focus();
+        });
+      });
+
+      addKey("清除", () => {
+        passwordInput.value = "";
+        passwordInput.focus();
+      }, "action");
+
+      addKey("⌫", () => {
+        passwordInput.value = passwordInput.value.slice(0, -1);
+        passwordInput.focus();
+      }, "action");
+
+      const submitButton = document.createElement("button");
+      submitButton.type = "submit";
+      submitButton.className = "submit";
+      submitButton.textContent = "確認";
+      keypad.appendChild(submitButton);
+    }
+
+    renderKeypad();
+
+    togglePassword.addEventListener("click", () => {
+      const showing = passwordInput.type === "text";
+      passwordInput.type = showing ? "password" : "text";
+      togglePassword.textContent = showing ? "顯示密碼" : "隱藏密碼";
+      togglePassword.setAttribute("aria-pressed", String(!showing));
+      passwordInput.focus();
+    });
+
+    passwordInput.addEventListener("input", () => {
+      passwordInput.value = passwordInput.value.replace(/\D/g, "");
+    });
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const submitButton = loginForm.querySelector(".submit");
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch("/api/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ password: passwordInput.value })
+        });
+
+        if (!response.ok) {
+          passwordInput.value = "";
+          passwordInput.focus();
+          return;
+        }
+
+        const result = await response.json();
+        window.location.assign(result.redirectTo);
+      } catch {
+        // 網路錯誤時不顯示訊息，保留輸入供使用者重試。
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "password-keypad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server-verified numeric password keypad",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "hash-password": "node hash-password.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "argon2": "^0.41.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0"
+  }
+}
